@@ -4922,6 +4922,7 @@ class AIAgent:
             self._needs_deepseek_tool_reasoning()
             or self._needs_kimi_tool_reasoning()
             or self._needs_mimo_tool_reasoning()
+            or self._needs_nemotron_tool_reasoning()
         )
         self._thinking_pad_cache = (key, result)
         return result
@@ -4959,6 +4960,24 @@ class AIAgent:
             provider == "deepseek"
             or "deepseek" in model
             or base_url_host_matches(self.base_url, "api.deepseek.com")
+        )
+
+    def _needs_nemotron_tool_reasoning(self) -> bool:
+        """Return True when the active provider is a Nemotron thinking model.
+
+        Nemotron-Super and similar NVIDIA thinking models require
+        ``reasoning_content`` echo-back on every assistant tool-call message
+        to preserve multi-turn reasoning continuity; without it the model
+        loses its reasoning chain and degrades into repetitive tool calls.
+        Detection is model-name-driven since Nemotron is typically served
+        through a custom vLLM endpoint rather than a named provider.
+        """
+        model = (self.model or "").lower()
+        provider = (self.provider or "").lower()
+        return (
+            "nemotron" in model
+            or "nvidia" in provider
+            or base_url_host_matches(self.base_url, "integrate.api.nvidia.com")
         )
 
     def _needs_mimo_tool_reasoning(self) -> bool:
